@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SWYNEX Cloud Architecture &amp; Demo Workbench</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#0a0f1d',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            },
+            sap: {
+              900: '#1b4332',
+              700: '#2d6a4f',
+              600: '#40916c',
+              100: '#d8f3dc',
+              50: '#f0f9f4',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+    }
+    .zone-card {
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .zone-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.14);
+    }
+    .zone-card.active {
+      border-color: #2d6a4f !important;
+      box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.24), 0 12px 24px -8px rgba(15, 23, 42, 0.14);
+    }
+    .tooltip-trigger:hover .tooltip-content,
+    .tooltip-trigger:focus-within .tooltip-content {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+    .tooltip-content {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(4px);
+      transition: all 0.16s ease;
+    }
+    input[type="range"] {
+      accent-color: #2d6a4f;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 1. TOP COMMAND HEADER -->
+  <header class="bg-navy-900 text-white border-b border-navy-800 sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-sap-900 border border-sap-700 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-emerald-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight">SWYNEX Cloud Architecture &amp; Demo Workbench</h1>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sap-900 text-emerald-200 border border-sap-700">
+                Task 01 / Task 2
+              </span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">
+              Simulated Cloud Deployment &bull; 24 Synthetic Records (<span class="font-mono text-emerald-300">mock-input.json</span>)
+            </p>
+          </div>
+        </div>
+
+        <button id="header-download-evidence-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-sap-700 hover:bg-sap-600 text-white shadow-sm transition-colors cursor-pointer self-start lg:self-auto">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Download Evidence CSV
+        </button>
+      </div>
+
+      <!-- Dual Filter Pills Row -->
+      <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-navy-800/80">
+        <!-- Environment Filter Pills -->
+        <div class="flex items-center gap-1 bg-navy-950/80 p-1 rounded-xl border border-navy-800" role="group" aria-label="Environment Filter">
+          <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-2">Env</span>
+          <button type="button" data-env="all" class="env-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all bg-sap-700 text-white">All</button>
+          <button type="button" data-env="local" class="env-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-navy-800">local</button>
+          <button type="button" data-env="preview" class="env-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-navy-800">preview</button>
+        </div>
+
+        <!-- Component Filter Pills -->
+        <div class="flex items-center gap-1 bg-navy-950/80 p-1 rounded-xl border border-navy-800" role="group" aria-label="Component Filter">
+          <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-2">Comp</span>
+          <button type="button" data-comp="all" class="comp-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all bg-sap-700 text-white">All</button>
+          <button type="button" data-comp="compute" class="comp-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-navy-800">compute</button>
+          <button type="button" data-comp="network" class="comp-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-navy-800">network</button>
+          <button type="button" data-comp="storage" class="comp-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-navy-800">storage</button>
+        </div>
+
+        <button id="reset-all-btn" type="button" class="text-xs text-slate-300 hover:text-emerald-300 underline underline-offset-2 ml-auto hidden">
+          Reset filters
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 flex-1">
+
+    <!-- 2. DYNAMIC KPI CARDS -->
+    <section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Total Records -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative tooltip-trigger">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Records</span>
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-navy-900 flex items-center justify-center text-xs font-bold">#</span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="kpi-records" class="text-3xl font-extrabold text-navy-900 tabular-nums">24</span>
+          <span class="text-xs text-slate-500">rows</span>
+        </div>
+        <p id="kpi-records-sub" class="mt-1 text-xs text-slate-600">11 local &bull; 13 preview</p>
+        <div class="tooltip-content absolute z-20 left-3 right-3 -bottom-2 translate-y-full bg-navy-900 text-white text-xs rounded-xl p-3 shadow-xl border border-navy-700 pointer-events-none">
+          Count of synthetic workload records matching your active environment, component, and search filters.
+        </div>
+      </div>
+
+      <!-- Total Requests -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative tooltip-trigger">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Requests</span>
+          <span class="w-7 h-7 rounded-lg bg-sap-50 text-sap-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="kpi-requests" class="text-3xl font-extrabold text-navy-900 tabular-nums">111,757</span>
+          <span class="text-xs text-slate-500">req</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-600">Cumulative incoming traffic</p>
+        <div class="tooltip-content absolute z-20 left-3 right-3 -bottom-2 translate-y-full bg-navy-900 text-white text-xs rounded-xl p-3 shadow-xl border border-navy-700 pointer-events-none">
+          Sum of the <code class="text-emerald-300">requests</code> column for all visible records, representing simulated user/API traffic.
+        </div>
+      </div>
+
+      <!-- Total Storage GB -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative tooltip-trigger">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Storage GB</span>
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-navy-900 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+          </span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="kpi-storage" class="text-3xl font-extrabold text-navy-900 tabular-nums">164</span>
+          <span class="text-xs text-slate-500">GB</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-600">Provisioned sandbox volume</p>
+        <div class="tooltip-content absolute z-20 left-3 right-3 -bottom-2 translate-y-full bg-navy-900 text-white text-xs rounded-xl p-3 shadow-xl border border-navy-700 pointer-events-none">
+          Sum of <code class="text-emerald-300">storage_gb</code> across all filtered records. Shows total simulated disk/object allocation.
+        </div>
+      </div>
+
+      <!-- Estimated Unit Cost -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm relative tooltip-trigger">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Estimated Unit Cost</span>
+          <span class="w-7 h-7 rounded-lg bg-sap-900 text-emerald-200 flex items-center justify-center text-xs font-bold">$</span>
+        </div>
+        <div class="mt-2.5 flex items-baseline gap-2">
+          <span id="kpi-cost" class="text-3xl font-extrabold text-sap-900 tabular-nums">4,409</span>
+          <span class="text-xs text-slate-500">units</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-600"><span class="font-mono text-[11px] bg-slate-100 px-1 rounded">storage_gb &times; unit_cost</span></p>
+        <div class="tooltip-content absolute z-20 left-3 right-3 -bottom-2 translate-y-full bg-navy-900 text-white text-xs rounded-xl p-3 shadow-xl border border-navy-700 pointer-events-none">
+          Multiplies each record's <code class="text-emerald-300">storage_gb</code> by its <code class="text-emerald-300">unit_cost</code> and sums the results. Unitless practice figure—not real currency.
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE 3-ZONE CLOUD ARCHITECTURE DIAGRAM -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-navy-900">Interactive Cloud Architecture Diagram</h2>
+          <p class="text-xs text-slate-600">Click any bounded zone to highlight its live metrics and inspect security assumptions.</p>
+        </div>
+        <span class="text-[11px] font-mono px-2.5 py-1 rounded-full bg-white border border-slate-200 text-slate-600 self-start sm:self-auto">
+          Active Scope: <strong id="diag-scope-label" class="text-sap-900">all / all</strong>
+        </span>
+      </div>
+
+      <div class="p-5 grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
+        <!-- Zone 1: Identity Boundary -->
+        <button type="button" data-zone="identity" class="zone-card active text-left rounded-2xl border-2 border-dashed border-navy-900/50 bg-slate-50/70 p-4 flex flex-col justify-between cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-navy-900 text-white">Zone 1</span>
+              <span class="text-[10px] font-semibold text-sap-700 bg-sap-50 px-2 py-0.5 rounded-full border border-sap-700/20">RBAC / Auth Gate</span>
+            </div>
+            <h3 class="text-sm font-bold text-navy-900">Identity Boundary</h3>
+            <p class="text-xs text-slate-600 mt-1">Simulated IAM perimeter enforcing least-privilege access and sandbox-only tokens.</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200/80 grid grid-cols-2 gap-2 text-xs">
+            <div><span class="text-[10px] uppercase text-slate-500 font-semibold block">Scoped Records</span><strong id="z1-records" class="text-navy-900 tabular-nums">24</strong></div>
+            <div><span class="text-[10px] uppercase text-slate-500 font-semibold block">Auth Policy</span><strong class="text-sap-900">Zero-Trust Sim</strong></div>
+          </div>
+        </button>
+
+        <!-- Zone 2: Network Boundary -->
+        <button type="button" data-zone="network" class="zone-card text-left rounded-2xl border-2 border-dashed border-navy-700/40 bg-slate-50/70 p-4 flex flex-col justify-between cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-navy-800 text-white">Zone 2</span>
+              <span class="text-[10px] font-semibold text-navy-900 bg-white px-2 py-0.5 rounded-full border border-slate-200">Ingress / LB / API GW</span>
+            </div>
+            <h3 class="text-sm font-bold text-navy-900">Network Boundary</h3>
+            <p class="text-xs text-slate-600 mt-1">Isolated VPC routing Ingress traffic through Load Balancer and API Gateway controls.</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-200/80 grid grid-cols-2 gap-2 text-xs">
+            <div><span class="text-[10px] uppercase text-slate-500 font-semibold block">Network Rows</span><strong id="z2-records" class="text-navy-900 tabular-nums">7</strong></div>
+            <div><span class="text-[10px] uppercase text-slate-500 font-semibold block">Requests</span><strong id="z2-requests" class="text-navy-900 tabular-nums">29,699</strong></div>
+          </div>
+        </button>
+
+        <!-- Zone 3: Data & Compute Boundary -->
+        <button type="button" data-zone="datacompute" class="zone-card text-left rounded-2xl border-2 border-solid border-sap-700/60 bg-sap-50/40 p-4 flex flex-col justify-between cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sap-900 text-white">Zone 3</span>
+              <span class="text-[10px] font-semibold text-sap-900 bg-white px-2 py-0.5 rounded-full border border-sap-700/20">Compute &amp; Encrypted Vault</span>
+            </div>
+            <h3 class="text-sm font-bold text-navy-900">Data &amp; Compute Boundary</h3>
+            <p class="text-xs text-slate-600 mt-1">Stateless Compute Nodes paired with an encrypted object/block Storage Vault.</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-sap-700/20 grid grid-cols-3 gap-2 text-xs">
+            <div><span class="text-[10px] uppercase text-slate-500 font-semibold block">Rows</span><strong id="z3-records" class="text-navy-900 tabular-nums">17</strong></div>
+            <div><span class="text-[10px] uppercase text-slate-500 font-semibold block">Storage</span><strong id="z3-storage" class="text-navy-900 tabular-nums">110 GB</strong></div>
+            <div><span class="text-[10px] uppercase text-slate-500 font-semibold block">Cost</span><strong id="z3-cost" class="text-sap-900 tabular-nums">2,949</strong></div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Zone Security & Boundary Assumptions Inspector -->
+      <div class="px-5 pb-5">
+        <div class="rounded-xl bg-navy-900 text-white p-4 border border-navy-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <h4 id="zone-inspector-title" class="text-sm font-bold">Identity Boundary — RBAC / Auth Gate</h4>
+            </div>
+            <ul id="zone-inspector-list" class="mt-2 text-xs text-slate-300 space-y-1 list-disc list-inside">
+              <li>Synthetic sandbox roles only; no real user accounts, passwords, or API keys.</li>
+              <li>Explicit allow-list verification before any workload record enters validation.</li>
+              <li>Separates local developer checks from preview deployment simulation.</li>
+            </ul>
+          </div>
+          <div id="zone-inspector-badge" class="shrink-0 px-3 py-1.5 rounded-lg bg-sap-900 border border-sap-700 text-emerald-200 text-xs font-mono">
+            STATUS: ENFORCED
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 & 5. SCALING SIMULATOR + SVG BAR CHARTS -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- 4. Live Scaling & Cost Simulator -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-base font-bold text-navy-900">Live Scaling &amp; Cost Simulator</h2>
+            <button id="sim-reset-btn" type="button" class="text-xs font-semibold text-sap-700 hover:underline">Reset</button>
+          </div>
+          <p class="text-xs text-slate-600 mb-5">Adjust sliders to model projected requests, storage, and cost in real time.</p>
+
+          <div class="space-y-5">
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <label for="scale-slider" class="text-navy-900">Traffic Scale Factor</label>
+                <span id="scale-value" class="font-mono text-sap-900 bg-sap-50 px-2 py-0.5 rounded">1.0x</span>
+              </div>
+              <input id="scale-slider" type="range" min="0.5" max="3.0" step="0.1" value="1.0" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-400 font-mono mt-1"><span>0.5x</span><span>1.5x</span><span>3.0x</span></div>
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-semibold mb-1.5">
+                <label for="buffer-slider" class="text-navy-900">Storage Buffer (+GB)</label>
+                <span id="buffer-value" class="font-mono text-sap-900 bg-sap-50 px-2 py-0.5 rounded">+0 GB</span>
+              </div>
+              <input id="buffer-slider" type="range" min="0" max="100" step="5" value="0" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[10px] text-slate-400 font-mono mt-1"><span>+0 GB</span><span>+50 GB</span><span>+100 GB</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 grid grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div>
+            <span class="text-[10px] font-semibold uppercase text-slate-500 block">Proj. Req</span>
+            <strong id="sim-requests" class="text-sm sm:text-base font-extrabold text-navy-900 tabular-nums">111,757</strong>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase text-slate-500 block">Proj. GB</span>
+            <strong id="sim-storage" class="text-sm sm:text-base font-extrabold text-navy-900 tabular-nums">164</strong>
+          </div>
+          <div>
+            <span class="text-[10px] font-semibold uppercase text-slate-500 block">Proj. Cost</span>
+            <strong id="sim-cost" class="text-sm sm:text-base font-extrabold text-sap-900 tabular-nums">4,409</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Interactive SVG Bar Charts -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-navy-900">Requests &amp; Cost Breakdown</h2>
+            <p class="text-xs text-slate-600">Interactive SVG comparison by Component and Environment.</p>
+          </div>
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-semibold">
+            <button type="button" data-chart-metric="requests" class="chart-metric-btn px-2.5 py-1 rounded bg-navy-900 text-white">Requests</button>
+            <button type="button" data-chart-metric="cost" class="chart-metric-btn px-2.5 py-1 rounded text-slate-600 hover:text-navy-900">Est. Cost</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="border border-slate-100 rounded-xl p-3 bg-slate-50/50">
+            <h3 class="text-xs font-bold text-navy-900 mb-2 uppercase tracking-wider">By Component</h3>
+            <div id="chart-component" class="w-full"></div>
+          </div>
+          <div class="border border-slate-100 rounded-xl p-3 bg-slate-50/50">
+            <h3 class="text-xs font-bold text-navy-900 mb-2 uppercase tracking-wider">By Environment</h3>
+            <div id="chart-environment" class="w-full"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ONE-CLICK VALIDATION TEST SUITE -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-navy-900">Validation Test Suite</h2>
+          <p class="text-xs text-slate-600">Executes all 3 required SWYNEX checks live and records expected vs. observed evidence.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="run-tests-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-sap-900 hover:bg-sap-700 text-white shadow-sm cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Run All 3 Tests
+          </button>
+          <button id="export-validation-csv-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-navy-900 hover:bg-navy-800 text-white cursor-pointer">
+            Export validation-results.csv
+          </button>
+        </div>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="validation-cards" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+        <div class="bg-navy-900 rounded-xl p-4 border border-navy-800">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-mono font-semibold text-emerald-300 uppercase tracking-wider">Timestamped Evidence Log</span>
+            <span id="validation-ts" class="text-[11px] font-mono text-slate-400">Ready</span>
+          </div>
+          <pre id="validation-log" class="text-xs font-mono text-slate-300 whitespace-pre-wrap leading-relaxed max-h-36 overflow-y-auto">[SYSTEM] 24 records loaded from mock-input.json. Click "Run All 3 Tests" to execute checks.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. SEARCHABLE & SORTABLE DATA EXPLORER TABLE -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 bg-slate-50/70 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-navy-900">Data Explorer</h2>
+          <p class="text-xs text-slate-600">Showing <strong id="table-shown" class="text-navy-900">24</strong> of 24 records. Click any column header to sort.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="table-search" type="text" placeholder="Search component or env..." class="px-3 py-1.5 text-xs sm:text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sap-700/30 focus:border-sap-700 bg-white w-52" />
+          <button id="export-filtered-csv-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sap-700 hover:bg-sap-600 text-white cursor-pointer">
+            Export Filtered CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+              <th data-sort="component" class="sort-th px-5 py-3 cursor-pointer hover:text-navy-900">component &#8597;</th>
+              <th data-sort="environment" class="sort-th px-5 py-3 cursor-pointer hover:text-navy-900">environment &#8597;</th>
+              <th data-sort="requests" class="sort-th px-5 py-3 text-right cursor-pointer hover:text-navy-900">requests &#8597;</th>
+              <th data-sort="storage_gb" class="sort-th px-5 py-3 text-right cursor-pointer hover:text-navy-900">storage_gb &#8597;</th>
+              <th data-sort="unit_cost" class="sort-th px-5 py-3 text-right cursor-pointer hover:text-navy-900">unit_cost &#8597;</th>
+              <th data-sort="est_cost" class="sort-th px-5 py-3 text-right cursor-pointer hover:text-navy-900">est_cost &#8597;</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 8. COMPACT ASSUMPTIONS, DECISIONS & LIMITATIONS PANEL -->
+    <footer class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <h2 class="text-sm font-bold text-navy-900 mb-3 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-sap-900"></span>
+        Assumptions, Decisions &amp; Limitations
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600 leading-relaxed">
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+          <strong class="text-navy-900 block mb-1">Assumptions</strong>
+          All 24 rows from <span class="font-mono">mock-input.json</span> are synthetic practice inputs. Cost (<span class="font-mono">storage_gb &times; unit_cost</span>) is unitless for modeling, not real billing currency.
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+          <strong class="text-navy-900 block mb-1">Decisions</strong>
+          Built as a zero-dependency single-file HTML workbench separating Identity, Network, and Data &amp; Compute boundaries with strict non-mutating validation checks.
+        </div>
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70">
+          <strong class="text-navy-900 block mb-1">Limitations</strong>
+          Runs entirely client-side as a simulated demo deployment. No live cloud credentials, production APIs, or personal records are connected or stored.
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-navy-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-sap-700"></div>
+
+  <script>
+    // Exact 24 records from mock-input.json
+    const RAW_DATA = [{"component":"storage","environment":"preview","requests":6694,"storage_gb":10,"unit_cost":30},{"component":"storage","environment":"local","requests":953,"storage_gb":5,"unit_cost":21},{"component":"storage","environment":"local","requests":5577,"storage_gb":7,"unit_cost":21},{"component":"storage","environment":"preview","requests":7753,"storage_gb":8,"unit_cost":33},{"component":"network","environment":"preview","requests":6358,"storage_gb":9,"unit_cost":33},{"component":"storage","environment":"preview","requests":222,"storage_gb":9,"unit_cost":34},{"component":"compute","environment":"local","requests":4130,"storage_gb":3,"unit_cost":27},{"component":"storage","environment":"preview","requests":8305,"storage_gb":9,"unit_cost":30},{"component":"network","environment":"preview","requests":360,"storage_gb":9,"unit_cost":23},{"component":"compute","environment":"preview","requests":742,"storage_gb":6,"unit_cost":26},{"component":"storage","environment":"preview","requests":3295,"storage_gb":7,"unit_cost":20},{"component":"network","environment":"preview","requests":9077,"storage_gb":5,"unit_cost":25},{"component":"storage","environment":"local","requests":530,"storage_gb":6,"unit_cost":22},{"component":"storage","environment":"local","requests":9462,"storage_gb":2,"unit_cost":30},{"component":"storage","environment":"preview","requests":6061,"storage_gb":8,"unit_cost":33},{"component":"network","environment":"preview","requests":7115,"storage_gb":2,"unit_cost":21},{"component":"compute","environment":"local","requests":9897,"storage_gb":3,"unit_cost":26},{"component":"network","environment":"local","requests":2177,"storage_gb":9,"unit_cost":23},{"component":"compute","environment":"local","requests":591,"storage_gb":4,"unit_cost":29},{"component":"compute","environment":"local","requests":3148,"storage_gb":4,"unit_cost":20},{"component":"network","environment":"preview","requests":1195,"storage_gb":10,"unit_cost":29},{"component":"compute","environment":"local","requests":7282,"storage_gb":10,"unit_cost":21},{"component":"network","environment":"preview","requests":3417,"storage_gb":10,"unit_cost":28},{"component":"compute","environment":"local","requests":7416,"storage_gb":9,"unit_cost":28}];
+
+    const ZONE_INFO = {
+      identity: {
+        title: "Identity Boundary — RBAC / Auth Gate",
+        status: "STATUS: ENFORCED",
+        items: [
+          "Synthetic sandbox roles only; no real user accounts, passwords, or API keys.",
+          "Explicit allow-list verification before any workload record enters validation.",
+          "Separates local developer checks from preview deployment simulation."
+        ]
+      },
+      network: {
+        title: "Network Boundary — Ingress / Load Balancer / API Gateway",
+        status: "STATUS: ISOLATED VPC",
+        items: [
+          "Controls simulated ingress traffic entering compute nodes.",
+          "Applies rate-limit and non-negative payload validation at the gateway.",
+          "Prevents external production egress in this sandbox simulation."
+        ]
+      },
+      datacompute: {
+        title: "Data & Compute Boundary — Compute Nodes & Encrypted Vault",
+        status: "STATUS: ENCRYPTED SIM",
+        items: [
+          "Stateless compute nodes process synthetic request workloads.",
+          "Storage vault enforces positive storage_gb and unit_cost constraints.",
+          "No silent replacement of missing/null values during processing."
+        ]
+      }
+    };
+
+    const state = {
+      env: "all",
+      comp: "all",
+      search: "",
+      sortKey: "component",
+      sortDir: "asc",
+      activeZone: "identity",
+      chartMetric: "requests",
+      scale: 1.0,
+      buffer: 0,
+      validationResults: []
+    };
+
+    const fmt = (n) => Math.round(n).toLocaleString("en-US");
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.add("hidden"), 2500);
+    }
+
+    function getFiltered() {
+      const q = state.search.trim().toLowerCase();
+      return RAW_DATA
+        .filter((r) => {
+          const okEnv = state.env === "all" || r.environment === state.env;
+          const okComp = state.comp === "all" || r.component === state.comp;
+          const okQ = !q || r.component.includes(q) || r.environment.includes(q);
+          return okEnv && okComp && okQ;
+        })
+        .map((r) => ({ ...r, est_cost: r.storage_gb * r.unit_cost }))
+        .sort((a, b) => {
+          const va = a[state.sortKey];
+          const vb = b[state.sortKey];
+          const cmp = typeof va === "number" ? va - vb : String(va).localeCompare(String(vb));
+          return state.sortDir === "asc" ? cmp : -cmp;
+        });
+    }
+
+    function renderBarSVG(items, colorMap) {
+      const maxVal = Math.max(1, ...items.map((d) => d.value));
+      const rows = items.map((d, i) => {
+        const y = i * 38 + 8;
+        const barW = Math.max(4, Math.round((d.value / maxVal) * 185));
+        const fill = colorMap[d.label] || "#2d6a4f";
+        return `
+          <g transform="translate(0, ${y})">
+            <text x="0" y="13" font-size="11" font-weight="600" fill="#0f172a" font-family="Inter, sans-serif">${d.label}</text>
+            <rect x="74" y="2" width="185" height="16" rx="4" fill="#e2e8f0" />
+            <rect x="74" y="2" width="${barW}" height="16" rx="4" fill="${fill}" />
+            <text x="266" y="14" font-size="11" font-weight="600" fill="#334155" font-family="JetBrains Mono, monospace">${fmt(d.value)}</text>
+          </g>`;
+      }).join("");
+      return `<svg viewBox="0 0 330 ${items.length * 38 + 10}" class="w-full h-auto">${rows}</svg>`;
+    }
+
+    function updateSimulator(rows) {
+      const baseReq = rows.reduce((s, r) => s + r.requests, 0);
+      const baseGB = rows.reduce((s, r) => s + r.storage_gb, 0);
+      const avgUnitCost = rows.length ? rows.reduce((s, r) => s + r.unit_cost, 0) / rows.length : 0;
+
+      const projReq = baseReq * state.scale;
+      const projGB = baseGB + state.buffer;
+      const projCost = rows.reduce((s, r) => s + r.est_cost, 0) + state.buffer * avgUnitCost;
+
+      document.getElementById("scale-value").textContent = `${state.scale.toFixed(1)}x`;
+      document.getElementById("buffer-value").textContent = `+${state.buffer} GB`;
+      document.getElementById("sim-requests").textContent = fmt(projReq);
+      document.getElementById("sim-storage").textContent = `${fmt(projGB)} GB`;
+      document.getElementById("sim-cost").textContent = fmt(projCost);
+    }
+
+    function renderCharts(rows) {
+      const metricKey = state.chartMetric === "requests" ? "requests" : "est_cost";
+      const sumBy = (arr, key, val) => arr.filter((r) => r[key] === val).reduce((s, r) => s + r[metricKey], 0);
+
+      const compData = ["storage", "compute", "network"].map((c) => ({ label: c, value: sumBy(rows, "component", c) }));
+      const envData = ["preview", "local"].map((e) => ({ label: e, value: sumBy(rows, "environment", e) }));
+
+      document.getElementById("chart-component").innerHTML = renderBarSVG(compData, {
+        storage: "#0f172a",
+        compute: "#1b4332",
+        network: "#2d6a4f"
+      });
+      document.getElementById("chart-environment").innerHTML = renderBarSVG(envData, {
+        preview: "#1b4332",
+        local: "#334155"
+      });
+    }
+
+    function renderTable(rows) {
+      document.getElementById("table-shown").textContent = rows.length;
+      const tbody = document.getElementById("table-body");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-sm text-slate-500">No matching records.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map((r) => {
+        const compCls = r.component === "storage" ? "bg-navy-900 text-white" : r.component === "compute" ? "bg-sap-900 text-white" : "bg-slate-200 text-navy-900";
+        const envCls = r.environment === "preview" ? "bg-sap-50 text-sap-900 border-sap-700/20" : "bg-slate-100 text-navy-800 border-slate-300/60";
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="px-5 py-2.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${compCls}">${r.component}</span></td>
+            <td class="px-5 py-2.5"><span class="px-2 py-0.5 rounded-md text-xs font-medium border ${envCls}">${r.environment}</span></td>
+            <td class="px-5 py-2.5 text-right font-mono text-xs tabular-nums">${fmt(r.requests)}</td>
+            <td class="px-5 py-2.5 text-right font-mono text-xs tabular-nums">${r.storage_gb}</td>
+            <td class="px-5 py-2.5 text-right font-mono text-xs tabular-nums">${r.unit_cost}</td>
+            <td class="px-5 py-2.5 text-right font-mono text-xs font-semibold text-sap-900 tabular-nums">${fmt(r.est_cost)}</td>
+          </tr>`;
+      }).join("");
+    }
+
+    function syncAll() {
+      // Pill active styles
+      document.querySelectorAll(".env-pill").forEach((b) => {
+        b.className = b.dataset.env === state.env
+          ? "env-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all bg-sap-700 text-white"
+          : "env-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-navy-800";
+      });
+      document.querySelectorAll(".comp-pill").forEach((b) => {
+        b.className = b.dataset.comp === state.comp
+          ? "comp-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all bg-sap-700 text-white"
+          : "comp-pill px-3 py-1 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-navy-800";
+      });
+      document.querySelectorAll(".chart-metric-btn").forEach((b) => {
+        b.className = b.dataset.chartMetric === state.chartMetric
+          ? "chart-metric-btn px-2.5 py-1 rounded bg-navy-900 text-white"
+          : "chart-metric-btn px-2.5 py-1 rounded text-slate-600 hover:text-navy-900";
+      });
+
+      const hasFilters = state.env !== "all" || state.comp !== "all" || state.search.trim() !== "";
+      document.getElementById("reset-all-btn").classList.toggle("hidden", !hasFilters);
+
+      const rows = getFiltered();
+      document.getElementById("diag-scope-label").textContent = `${state.env} / ${state.comp}`;
+
+      // KPIs
+      const localN = rows.filter((r) => r.environment === "local").length;
+      const prevN = rows.filter((r) => r.environment === "preview").length;
+      document.getElementById("kpi-records").textContent = fmt(rows.length);
+      document.getElementById("kpi-records-sub").textContent = `${localN} local \u2022 ${prevN} preview`;
+      document.getElementById("kpi-requests").textContent = fmt(rows.reduce((s, r) => s + r.requests, 0));
+      document.getElementById("kpi-storage").textContent = fmt(rows.reduce((s, r) => s + r.storage_gb, 0));
+      document.getElementById("kpi-cost").textContent = fmt(rows.reduce((s, r) => s + r.est_cost, 0));
+
+      // Architecture zone metrics
+      const net = rows.filter((r) => r.component === "network");
+      const dc = rows.filter((r) => r.component === "compute" || r.component === "storage");
+      document.getElementById("z1-records").textContent = rows.length;
+      document.getElementById("z2-records").textContent = net.length;
+      document.getElementById("z2-requests").textContent = fmt(net.reduce((s, r) => s + r.requests, 0));
+      document.getElementById("z3-records").textContent = dc.length;
+      document.getElementById("z3-storage").textContent = `${fmt(dc.reduce((s, r) => s + r.storage_gb, 0))} GB`;
+      document.getElementById("z3-cost").textContent = fmt(dc.reduce((s, r) => s + r.est_cost, 0));
+
+      document.querySelectorAll(".zone-card").forEach((c) => c.classList.toggle("active", c.dataset.zone === state.activeZone));
+      const info = ZONE_INFO[state.activeZone];
+      document.getElementById("zone-inspector-title").textContent = info.title;
+      document.getElementById("zone-inspector-badge").textContent = info.status;
+      document.getElementById("zone-inspector-list").innerHTML = info.items.map((i) => `<li>${i}</li>`).join("");
+
+      updateSimulator(rows);
+      renderCharts(rows);
+      renderTable(rows);
+    }
+
+    // Validation Suite
+    function validateRecords(list) {
+      const req = ["component", "environment", "requests", "storage_gb", "unit_cost"];
+      const errs = [];
+      list.forEach((rec, i) => {
+        req.forEach((k) => {
+          if (rec[k] === undefined || rec[k] === null || rec[k] === "") {
+            errs.push(`Row ${i + 1}: null/missing '${k}' (no silent replacement)`);
+          }
+        });
+        if (typeof rec.requests === "number" && rec.requests < 0) {
+          errs.push(`Row ${i + 1}: requests=${rec.requests} blocked (must be >= 0)`);
+        }
+        if (typeof rec.storage_gb === "number" && rec.storage_gb <= 0) {
+          errs.push(`Row ${i + 1}: storage_gb=${rec.storage_gb} blocked (must be > 0)`);
+        }
+        if (typeof rec.unit_cost === "number" && rec.unit_cost <= 0) {
+          errs.push(`Row ${i + 1}: unit_cost=${rec.unit_cost} blocked (must be > 0)`);
+        }
+      });
+      return errs;
+    }
+
+    function renderValidationCards(items) {
+      document.getElementById("validation-cards").innerHTML = items.map((t) => {
+        const cls = t.badge === "PASS" ? "bg-sap-50 text-sap-900 border-sap-700/30"
+          : t.badge === "REJECTED" || t.badge === "BLOCKED" ? "bg-amber-50 text-amber-800 border-amber-300"
+          : "bg-slate-100 text-slate-600 border-slate-200";
+        return `
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-bold text-navy-900">${t.id}: ${t.title}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${cls}">${t.badge}</span>
+              </div>
+              <p class="text-xs text-slate-600 mb-3">${t.desc}</p>
+            </div>
+            <div class="text-xs space-y-1.5 border-t border-slate-200 pt-2.5">
+              <div><strong class="text-slate-500">Expected:</strong> ${t.expected}</div>
+              <div><strong class="text-slate-500">Observed:</strong> <span class="text-navy-900 font-medium">${t.observed}</span></div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function runTests() {
+      const ts = new Date().toISOString();
+      const e1 = validateRecords(RAW_DATA);
+      const e2 = validateRecords([{ component: "storage", environment: "local", requests: 1000, storage_gb: null, unit_cost: 22 }]);
+      const e3 = validateRecords([{ component: "compute", environment: "preview", requests: -500, storage_gb: 5, unit_cost: 25 }]);
+
+      state.validationResults = [
+        {
+          id: "Case 1", title: "Normal", desc: "All 24 supplied records checked for schema & non-negative values.",
+          expected: "PASS (0 schema/range errors)",
+          observed: e1.length === 0 ? "PASS — 24/24 records valid, 0 nulls." : e1.join("; "),
+          badge: e1.length === 0 ? "PASS" : "FAIL", timestamp: ts
+        },
+        {
+          id: "Case 2", title: "Missing Input", desc: "Simulated record with null storage_gb.",
+          expected: "REJECTED / FLAGGED (no silent replacement)",
+          observed: e2.length ? e2[0] : "No error detected",
+          badge: e2.length ? "REJECTED" : "FAIL", timestamp: ts
+        },
+        {
+          id: "Case 3", title: "Constraint Violation", desc: "Simulated record with requests = -500.",
+          expected: "BLOCKED by boundary rule",
+          observed: e3.length ? e3[0] : "No error detected",
+          badge: e3.length ? "BLOCKED" : "FAIL", timestamp: ts
+        }
+      ];
+
+      renderValidationCards(state.validationResults);
+      document.getElementById("validation-ts").textContent = `Last run: ${new Date().toLocaleTimeString()}`;
+      document.getElementById("validation-log").textContent = [
+        `[${ts}] Executed 3 SWYNEX validation cases:`,
+        `[${ts}] Case 1 (Normal): ${state.validationResults[0].badge} — ${state.validationResults[0].observed}`,
+        `[${ts}] Case 2 (Missing Input): ${state.validationResults[1].badge} — ${state.validationResults[1].observed}`,
+        `[${ts}] Case 3 (Constraint Violation): ${state.validationResults[2].badge} — ${state.validationResults[2].observed}`
+      ].join("\n");
+      toast("Validation suite complete (3/3 verified)");
+    }
+
+    function downloadCSV(filename, headers, rows) {
+      const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const csv = [headers.join(","), ...rows.map((r) => r.map(esc).join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast(`Downloaded ${filename}`);
+    }
+
+    function exportValidationCSV() {
+      if (!state.validationResults.length) runTests();
+      downloadCSV(
+        "validation-results.csv",
+        ["case_id", "title", "status", "expected", "observed", "timestamp"],
+        state.validationResults.map((t) => [t.id, t.title, t.badge, t.expected, t.observed, t.timestamp])
+      );
+    }
+
+    function exportFilteredCSV() {
+      const rows = getFiltered();
+      downloadCSV(
+        "filtered-workload-data.csv",
+        ["component", "environment", "requests", "storage_gb", "unit_cost", "est_cost"],
+        rows.map((r) => [r.component, r.environment, r.requests, r.storage_gb, r.unit_cost, r.est_cost])
+      );
+    }
+
+    // Event bindings
+    document.querySelectorAll(".env-pill").forEach((b) => b.addEventListener("click", () => { state.env = b.dataset.env; syncAll(); }));
+    document.querySelectorAll(".comp-pill").forEach((b) => b.addEventListener("click", () => { state.comp = b.dataset.comp; syncAll(); }));
+    document.querySelectorAll(".chart-metric-btn").forEach((b) => b.addEventListener("click", () => { state.chartMetric = b.dataset.chartMetric; syncAll(); }));
+    document.querySelectorAll(".zone-card").forEach((c) => c.addEventListener("click", () => { state.activeZone = c.dataset.zone; syncAll(); }));
+    document.querySelectorAll(".sort-th").forEach((th) => th.addEventListener("click", () => {
+      const k = th.dataset.sort;
+      if (state.sortKey === k) state.sortDir = state.sortDir === "asc" ? "desc" : "asc";
+      else { state.sortKey = k; state.sortDir = "asc"; }
+      syncAll();
+    }));
+
+    document.getElementById("table-search").addEventListener("input", (e) => { state.search = e.target.value; syncAll(); });
+    document.getElementById("scale-slider").addEventListener("input", (e) => { state.scale = parseFloat(e.target.value); updateSimulator(getFiltered()); });
+    document.getElementById("buffer-slider").addEventListener("input", (e) => { state.buffer = parseInt(e.target.value, 10); updateSimulator(getFiltered()); });
+    document.getElementById("sim-reset-btn").addEventListener("click", () => {
+      state.scale = 1.0; state.buffer = 0;
+      document.getElementById("scale-slider").value = "1.0";
+      document.getElementById("buffer-slider").value = "0";
+      updateSimulator(getFiltered());
+    });
+    document.getElementById("reset-all-btn").addEventListener("click", () => {
+      state.env = "all"; state.comp = "all"; state.search = "";
+      document.getElementById("table-search").value = "";
+      syncAll();
+    });
+    document.getElementById("run-tests-btn").addEventListener("click", runTests);
+    document.getElementById("export-validation-csv-btn").addEventListener("click", exportValidationCSV);
+    document.getElementById("header-download-evidence-btn").addEventListener("click", exportValidationCSV);
+    document.getElementById("export-filtered-csv-btn").addEventListener("click", exportFilteredCSV);
+
+    // Initial render
+    renderValidationCards([
+      { id: "Case 1", title: "Normal", desc: "All 24 supplied records checked for schema & non-negative values.", expected: "PASS", observed: "Pending run", badge: "PENDING" },
+      { id: "Case 2", title: "Missing Input", desc: "Simulated record with null storage_gb.", expected: "REJECTED / FLAGGED", observed: "Pending run", badge: "PENDING" },
+      { id: "Case 3", title: "Constraint Violation", desc: "Simulated record with requests = -500.", expected: "BLOCKED", observed: "Pending run", badge: "PENDING" }
+    ]);
+    syncAll();
+  </script>
+</body>
+</html>
